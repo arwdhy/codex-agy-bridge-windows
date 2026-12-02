@@ -1,0 +1,18 @@
+{
+  "name": "agy-neon-codex-bridge",
+  "version": "0.1.0",
+  "description": "Use your local Antigravity CLI from Codex CLI or Desktop on Windows, with Codex handling tool execution.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.21.3"
+  }
+}

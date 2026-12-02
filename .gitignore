@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+*.log
+*.pid
+*.bak*
+*.zip
+.codex/
+.gemini/
+.agy-neon-bridge/
+logs/
+auth.json
+config.toml
+neon.config.toml
+state.json
+state.catalogs.json

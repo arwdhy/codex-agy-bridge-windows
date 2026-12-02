@@ -1,0 +1,31 @@
+[
+  {
+    "slug": "gemini-4-neon",
+    "displayName": "Gemini 4 Neon",
+    "antigravityModel": "gemini-4-neon",
+    "defaultEffort": "high",
+    "supportedEfforts": ["low", "medium", "high", "xhigh"],
+    "contextWindow": 512000,
+    "description": "Gemini 4 Neon (Low / Medium / High / XHigh selectable, 512K standard window) via local Antigravity CLI ACP."
+  },
+  {
+    "slug": "gemini-4-neon-high",
+    "displayName": "Gemini 4 Neon High",
+    "antigravityModel": "gemini-4-neon",
+    "defaultEffort": "high",
+    "supportedEfforts": ["low", "medium", "high", "xhigh"],
+    "contextWindow": 512000,
+    "hidden": true,
+    "description": "Compatibility alias for Gemini 4 Neon (defaults to High, 512K standard window)."
+  },
+  {
+    "slug": "gemini-4-neon-xhigh",
+    "displayName": "Gemini 4 Neon XHigh",
+    "antigravityModel": "gemini-4-neon",
+    "defaultEffort": "xhigh",
+    "supportedEfforts": ["low", "medium", "high", "xhigh"],
+    "contextWindow": 512000,
+    "hidden": true,
+    "description": "Compatibility alias for Gemini 4 Neon (defaults to XHigh, 512K standard window)."
+  }
+]
