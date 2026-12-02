@@ -16,7 +16,7 @@ import { EventEmitter } from 'node:events';
 import WebSocket, { WebSocketServer } from 'ws';
 import { loadConfig, loadModels, BASE_PATH, BRIDGE_HOME } from './config.js';
 import { State } from './state.js';
-import { parseCodexRequest, buildUserMessage, sanitizeInputForOpenAI } from './codexInput.js';
+import { parseCodexRequest, buildUserMessage, requestsDesktopTools, sanitizeInputForOpenAI } from './codexInput.js';
 import { ResponsesStream, usageObject } from './responsesStream.js';
 import { runNeonTurn, hasActiveNeonTurns } from './neonRunner.js';
 import { neonCatalogEntries, mergeCatalog, fallbackGptModel } from './catalog.js';
@@ -327,13 +327,13 @@ export function createBridge(initialConfig, state = new State()) {
     }
 
     const models = mergeCatalog(config, state, upstreamModels);
+    const payload = JSON.stringify({ models });
     const resHeaders = { 'content-type': 'application/json' };
     if (etag) {
-      const extra = JSON.stringify([config.models, config.hiddenModels, state.data.contextWindows]);
-      resHeaders.etag = `"anb-${crypto.createHash('sha1').update(etag + extra).digest('hex').slice(0, 16)}"`;
+      resHeaders.etag = `"anb-${crypto.createHash('sha1').update(payload).digest('hex').slice(0, 16)}"`;
     }
     res.writeHead(200, resHeaders);
-    res.end(JSON.stringify({ models }));
+    res.end(payload);
   }
 
   async function handleNeonResponses(req, res, body, modelCfg) {
@@ -350,6 +350,7 @@ export function createBridge(initialConfig, state = new State()) {
     const catalog = codexToolCatalog(body.tools, {
       includeCodexApps: config.includeCodexApps,
       includeHandoffMcp: config.includeHandoffMcp,
+      includeDesktopTools: requestsDesktopTools(body.input),
       allowedToolNamespaces: config.allowedToolNamespaces,
       maxCodexTools: config.maxCodexTools,
     });

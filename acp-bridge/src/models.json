@@ -3,6 +3,7 @@
     "slug": "gemini-4-neon",
     "displayName": "Gemini 4 Neon",
     "antigravityModel": "gemini-4-neon",
+    "priority": 4,
     "defaultEffort": "high",
     "supportedEfforts": ["low", "medium", "high", "xhigh"],
     "contextWindow": 512000,

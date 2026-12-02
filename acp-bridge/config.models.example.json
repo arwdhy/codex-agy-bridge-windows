@@ -1,0 +1,67 @@
+{
+  "models": [
+    {
+      "slug": "gemini-4-neon",
+      "displayName": "Gemini 4 Neon",
+      "antigravityModel": "gemini-4-neon",
+      "priority": 4,
+      "defaultEffort": "high",
+      "supportedEfforts": ["low", "medium", "high", "xhigh"],
+      "contextWindow": 512000
+    },
+    {
+      "slug": "gemini-4-carbon",
+      "displayName": "Gemini 4 Carbon",
+      "antigravityModel": "gemini-4-carbon",
+      "priority": 4,
+      "defaultEffort": "medium",
+      "supportedEfforts": ["low", "medium", "high"],
+      "contextWindow": 512000
+    },
+    {
+      "slug": "gemini-4-hydrogen",
+      "displayName": "Gemini 4 Hydrogen",
+      "antigravityModel": "gemini-4-hydrogen",
+      "priority": 4,
+      "defaultEffort": "medium",
+      "supportedEfforts": ["low", "medium", "high", "xhigh"],
+      "contextWindow": 512000
+    },
+    {
+      "slug": "agy-claude-sonnet-5-5",
+      "displayName": "Claude Sonnet 5.5 (AGY)",
+      "antigravityModel": "claude-sonnet-5-5",
+      "priority": 4,
+      "defaultEffort": "medium",
+      "supportedEfforts": ["low", "medium", "high"],
+      "contextWindow": 128000
+    },
+    {
+      "slug": "agy-claude-opus-5-5",
+      "displayName": "Claude Opus 5.5 (AGY)",
+      "antigravityModel": "claude-opus-5-5",
+      "priority": 4,
+      "defaultEffort": "medium",
+      "supportedEfforts": ["low", "medium", "high"],
+      "contextWindow": 128000
+    },
+    {
+      "slug": "gemini-4-neon-high",
+      "displayName": "Gemini 4 Neon High",
+      "antigravityModel": "gemini-4-neon",
+      "defaultEffort": "high",
+      "supportedEfforts": ["low", "medium", "high", "xhigh"],
+      "contextWindow": 512000,
+      "hidden": true
+    },
+    {
+      "slug": "gemini-4-neon-xhigh",
+      "displayName": "Gemini 4 Neon XHigh",
+      "antigravityModel": "gemini-4-neon",
+      "defaultEffort": "xhigh",
+      "supportedEfforts": ["low", "medium", "high", "xhigh"],
+      "contextWindow": 512000,
+      "hidden": true
+    }
+  ]
+}

@@ -8,6 +8,7 @@ node_modules/
 .codex/
 .gemini/
 .agy-neon-bridge/
+/config.json
 logs/
 auth.json
 config.toml

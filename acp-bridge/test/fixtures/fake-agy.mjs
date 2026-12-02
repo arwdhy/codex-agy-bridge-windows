@@ -9,6 +9,7 @@ const send = (msg) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', .
 let mcpServers = [];
 let currentModel = 'gemini-4-neon';
 let currentEffort = 'high';
+let promptCalls = 0;
 let nextReqId = 100;
 const pendingClient = new Map();
 
@@ -86,6 +87,11 @@ rl.on('line', async (line) => {
       },
     });
   } else if (method === 'session/prompt') {
+    promptCalls += 1;
+    if (scenario === 'missing-reply' && promptCalls === 1) {
+      send({ id, result: { stopReason: 'end_turn', usage: { inputTokens: 50 } } });
+      return;
+    }
     if (scenario === 'tool-handoff') {
       // 1. Verify native AGY tools and non-offered/external MCP tools are rejected
       for (const forbiddenTool of ['run_shell_command', 'mcp_other_server_tool', 'mcp_codex_handoff__handoff_plan']) {
@@ -123,7 +129,7 @@ rl.on('line', async (line) => {
       const outputText = toolResult?.content?.[0]?.text || '';
       send({ method: 'session/update', params: { sessionId: SESSION_ID, update: { sessionUpdate: 'usage_update', used: 45600, size: 1048576 } } });
       send({ method: 'session/update', params: { sessionId: SESSION_ID, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: `Codex tool returned: ${outputText}` } } } });
-      send({ id, result: { stopReason: 'end_turn', usage: { inputTokens: 87600, outputTokens: 25, thoughtTokens: 10 } } });
+      send({ id, result: { stopReason: 'end_turn', usage: { inputTokens: 600, cachedReadTokens: 87000, outputTokens: 25, thoughtTokens: 10 } } });
       return;
     }
 

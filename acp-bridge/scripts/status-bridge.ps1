@@ -22,8 +22,8 @@ try {
     Write-Host ("Sessions:  " + $resp.diagnostics.state.sessions)
     try {
         $u = Invoke-RestMethod -Uri "http://${BindHost}:${Port}/usage" -TimeoutSec 2 -ErrorAction Stop
-        Write-Host ("Neon 5h:   turns=$($u.window5h.turns), handoffs=$($u.window5h.handoffs), totalTokens=$($u.window5h.totalTokens) (cached=$($u.window5h.cachedTokens))")
-        Write-Host ("Neon 7d:   turns=$($u.window7d.turns), handoffs=$($u.window7d.handoffs), totalTokens=$($u.window7d.totalTokens)")
+        Write-Host ("AGY 5h:    turns=$($u.window5h.turns), handoffs=$($u.window5h.handoffs), totalTokens=$($u.window5h.totalTokens) (cached=$($u.window5h.cachedTokens))")
+        Write-Host ("AGY 7d:    turns=$($u.window7d.turns), handoffs=$($u.window7d.handoffs), totalTokens=$($u.window7d.totalTokens)")
         if ($u.activeTurns -and $u.activeTurns.Count -gt 0) {
             foreach ($t in $u.activeTurns) {
                 $ctxInfo = if ($null -ne $t.contextUsed -and $t.contextSize) { "$($t.contextUsed)/$($t.contextSize) ($($t.contextPercent)%)" } else { "pending" }

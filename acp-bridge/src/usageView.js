@@ -32,7 +32,7 @@ export function buildUsagePayload({ state, diagnostics, models }) {
     models,
     activeTurns,
     ...summary,
-    note: 'Local Bridge ledger tracks exact Gemini 4 Neon tokens reported by Antigravity ACP. Antigravity CLI 1.5.21 has no non-interactive API for Google account quota percentages; run `agy` -> `/usage` to inspect official 5h/weekly remaining %. ',
+    note: 'The local bridge records token counts reported by Antigravity ACP. Run `agy` and use `/usage` for official account quota.',
   };
 }
 
@@ -41,7 +41,7 @@ export function formatUsageMarkdown(payload) {
   const w24 = payload.window24h;
   const w7 = payload.window7d;
   const lines = [
-    '### Antigravity (Gemini 4 Neon) 本地实时用量统计（本次查询消耗 0 额度）',
+    '### Antigravity 本地实时用量统计（本次查询消耗 0 额度）',
     '',
     '| 统计窗口 | 回合数 | 工具交接 | 总 Token | 输入 / 缓存命中 | 输出+思考 | 思考强度分布 |',
     '|---|---:|---:|---:|---:|---:|---|',
@@ -63,7 +63,7 @@ export function formatUsageMarkdown(payload) {
   lines.push(
     '',
     '- 实时刷新网页看板：`http://127.0.0.1:18789/usage/ui`',
-    '- 说明：此统计来自本地 ACP Bridge 记录的真实 Token；如需核对 Google 账号官方剩余百分比（5 小时 % / 每周 %），在终端执行 `agy` 后输入 `/usage`（Antigravity CLI 1.5.21 暂未提供非交互配额接口）。',
+    '- 统计来自本地桥接记录。查看 Google 账号的官方剩余额度，在终端运行 `agy` 后输入 `/usage`。',
   );
   return lines.join('\n');
 }
@@ -73,7 +73,7 @@ export function renderUsageDashboardHtml() {
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <title>Antigravity Neon 实时用量看板</title>
+  <title>Antigravity 实时用量看板</title>
   <style>
     :root { color-scheme: dark; --bg:#0f1115; --card:#171a21; --border:#272c36; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --ok:#3fb950; }
     * { box-sizing: border-box; }
@@ -97,7 +97,7 @@ export function renderUsageDashboardHtml() {
 </head>
 <body>
   <div class="wrap">
-    <h1><span>Antigravity (Gemini 4 Neon) 本地实时用量</span><span class="pill" id="ts">加载中...</span></h1>
+    <h1><span>Antigravity 本地实时用量</span><span class="pill" id="ts">加载中...</span></h1>
     <div class="sub">每 5 秒自动刷新 · 零额外模型额度消耗 · 在 Codex Desktop 聊天框发送 <code>!agy-usage</code> 也可零额度查看</div>
     <div class="grid" id="cards"></div>
     <div class="card" style="margin-bottom:16px">
@@ -105,7 +105,7 @@ export function renderUsageDashboardHtml() {
       <div id="active">暂无活跃任务</div>
     </div>
     <div class="card">
-      <div class="label">最近 10 次 Gemini 4 Neon 回合</div>
+      <div class="label">最近 10 次 Antigravity 回合</div>
       <table>
         <thead><tr><th>时间</th><th>模型 / 强度</th><th>工具交接</th><th>上下文占用</th><th>输入(含缓存)</th><th>输出+思考</th></tr></thead>
         <tbody id="recent"></tbody>
@@ -134,7 +134,7 @@ export function renderUsageDashboardHtml() {
               const txt = t.contextUsed != null && t.contextSize ? fmt(t.contextUsed)+' / '+fmt(t.contextSize)+' ('+pct+'%)' : '等待首步上报';
               return \`<div style="margin:8px 0"><strong>\${t.model}</strong> · \${t.state} · 已运行 \${t.ageSeconds}s · 工具 \${t.handoffs} 次 · 上下文 \${txt}<div class="bar"><div style="width:\${Math.min(100,pct)}%"></div></div></div>\`;
             }).join('')
-          : '<span style="color:#8b949e;font-size:12px">暂无活跃 Neon 任务</span>';
+          : '<span style="color:#8b949e;font-size:12px">暂无活跃 AGY 任务</span>';
         document.getElementById('recent').innerHTML = (d.recent && d.recent.length)
           ? d.recent.map(r => \`<tr><td>\${new Date(r.at).toLocaleTimeString()}</td><td>\${r.model} / \${r.effort}</td><td>\${r.handoffs}</td><td>\${r.contextUsed ? fmt(r.contextUsed)+' / '+fmt(r.contextSize||512000) : '-'}</td><td>\${fmt(r.inputTokens)} (\${fmt(r.cachedTokens)})</td><td>\${fmt(r.outputTokens)}</td></tr>\`).join('')
           : '<tr><td colspan="6" style="color:#8b949e">暂无历史记录</td></tr>';

@@ -79,7 +79,16 @@ export function mergeCatalog(config, state, upstreamModels) {
     .filter((m) => !config.models.some((c) => c.slug === m.slug))
     .map((m) => (hiddenModels.has(m.slug) ? { ...m, visibility: 'hide' } : m));
   const maxPriority = Math.max(0, ...gpt.map((m) => m.priority ?? 0));
-  return [...gpt, ...neonCatalogEntries(config, state, pickTemplate(gpt), maxPriority)];
+  const template = pickTemplate(gpt);
+  const minimumPriority = template?.visibility === 'list' ? (template.priority ?? 0) + 1 : 0;
+  const agy = neonCatalogEntries(config, state, template, maxPriority);
+  const result = [...gpt];
+  for (const model of agy) {
+    model.priority = Math.max(model.priority, minimumPriority);
+    const index = result.findIndex((entry) => entry.visibility === 'list' && (entry.priority ?? 0) > model.priority);
+    result.splice(index < 0 ? result.length : index, 0, model);
+  }
+  return result;
 }
 
 export function fallbackGptModel(config, state) {

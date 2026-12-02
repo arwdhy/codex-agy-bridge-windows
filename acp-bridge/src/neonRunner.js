@@ -99,17 +99,15 @@ function stopperFor(child, config, log, id) {
   });
 }
 
-function usageSoFar(ctx, outputTokens) {
-  const u = ctx.lastUsage || {};
-  const reportedContext = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
-  // Prefer Antigravity ACP's live `usage_update.used` (true current context-window occupancy)
-  // so Codex Desktop displays live context % during multi-step tool handoffs and triggers
-  // auto-compaction accurately without double-counting cumulative multi-step input tokens.
-  const contextTokens = Number.isFinite(ctx.contextUsed) && ctx.contextUsed > 0
-    ? ctx.contextUsed
-    : reportedContext;
-  const cached = Math.min(u.cache_read_input_tokens || 0, contextTokens);
-  return usageObject({ input: contextTokens, cached, output: outputTokens ?? u.output_tokens ?? 0 });
+function reportedUsage(usage) {
+  if (!usage) return null;
+  const cached = usage.cache_read_input_tokens || 0;
+  return usageObject({
+    input: (usage.input_tokens || 0) + cached + (usage.cache_creation_input_tokens || 0),
+    cached,
+    output: usage.output_tokens || 0,
+    reasoning: usage.reasoning_tokens || 0,
+  });
 }
 
 export function handleAdapterEvent(ev, ctx, stream, state = null, modelSlug = null, maxContextWindow = null) {
@@ -183,9 +181,10 @@ export async function runNeonTurn({ config, state, stream, parsed, modelCfg, eff
       ? `The user's Codex skills are listed below. When a task matches one, read its SKILL.md via Codex tools and follow it.\n\n${parsed.skills}`
       : '';
     const bridgeInstructions = [
-      'You are Gemini 4 Neon running inside the Codex CLI Agent Harness through a local Antigravity ACP bridge. Reply in Markdown and link local files with absolute paths.',
+      `You are ${modelCfg.displayName} running inside the Codex CLI Agent Harness through a local Antigravity ACP bridge. Reply in Markdown and link local files with absolute paths.`,
       `The Codex workspace is ${cwd}. Your native working directory is isolated and separate from the Codex workspace.`,
       'Use the offered Codex MCP tools (`mcp_codex_*`) for all file reading, editing, shell execution, and testing. Codex executes those tools and enforces the user’s sandbox and approval policy.',
+      'Batch independent reads, searches, and checks. Limit command output to the lines needed, reuse earlier results, and wait for background work with one bounded status call when available.',
       process.platform === 'win32' ? 'On Windows, Codex runs PowerShell 5.1 by default; use ";" instead of "&&" to chain shell commands.' : '',
       parsed.planMode ? 'Codex is in Plan mode. Do not perform file writes or other mutations, including through Codex tools.' : '',
       ...antigravityToolSuggestions(catalog, toolPrefix),
@@ -214,7 +213,7 @@ export async function runNeonTurn({ config, state, stream, parsed, modelCfg, eff
         ],
       });
       const s = catalog.stats || {};
-      log.info(`codex tools for Antigravity Neon (${catalog.size}/${s.total ?? catalog.size}, filteredApps=${s.filteredApps ?? 0}, filteredHandoff=${s.filteredHandoff ?? 0}, truncated=${s.truncated ?? 0}): ${[...catalog.keys()].join(', ')}`);
+      log.info(`codex tools for Antigravity (${catalog.size}/${s.total ?? catalog.size}, filteredApps=${s.filteredApps ?? 0}, filteredHandoff=${s.filteredHandoff ?? 0}, filteredDesktop=${s.filteredDesktop ?? 0}, truncated=${s.truncated ?? 0}): ${[...catalog.keys()].join(', ')}`);
     }
 
     const nativeCwd = path.join(BRIDGE_HOME, 'antigravity-workspace');
@@ -436,7 +435,8 @@ export async function runNeonTurn({ config, state, stream, parsed, modelCfg, eff
       diagnostics.processWaiting(nativeTurnId);
       log.info(`handed ${calls.map((call) => call.entry.name).join(', ')} to codex`);
       logLifecycle(log, 'handoff', { turn: nativeTurnId, thread: parsed.threadId, tools: calls.map((call) => call.entry.name).join(','), calls: calls.length });
-      stream.complete(usageSoFar(ctx), { endTurn: false });
+      // ACP provides turn usage with session/prompt completion. Live context occupancy is separate.
+      stream.complete(null, { endTurn: false });
       stream = null;
     }
 
@@ -471,7 +471,7 @@ export async function runNeonTurn({ config, state, stream, parsed, modelCfg, eff
       const turnId = rid('t');
       stream.compaction(makeMarker(ctx.sid, turnId));
       state.recordTurn(ctx.sid, turnId, parsed.threadId, [...turn.agentMessageIds]);
-      stream.complete(usageSoFar(ctx, r?.usage?.output_tokens));
+      stream.complete(reportedUsage(r.usage ?? ctx.lastUsage));
       return;
     }
     if (!stream.hasOpenReplyText()) {
@@ -486,15 +486,14 @@ export async function runNeonTurn({ config, state, stream, parsed, modelCfg, eff
       stream.marker(makeMarker(ctx.sid, turnId));
       state.recordTurn(ctx.sid, turnId, parsed.threadId, [...turn.agentMessageIds]);
     }
-    const finalUsage = usageSoFar(ctx, r?.usage?.output_tokens);
-    const rawUsage = ctx.lastUsage || r?.usage || {};
+    const finalUsage = reportedUsage(r.usage ?? ctx.lastUsage);
     state.recordUsage({
       model: modelCfg.slug,
       effort: effortLevel,
-      inputTokens: (rawUsage.input_tokens || 0) + (rawUsage.cache_read_input_tokens || 0) + (rawUsage.cache_creation_input_tokens || 0) || finalUsage.input_tokens,
-      cachedTokens: rawUsage.cache_read_input_tokens || 0,
-      outputTokens: r?.usage?.output_tokens ?? rawUsage.output_tokens ?? 0,
-      contextUsed: ctx.contextUsed ?? finalUsage.input_tokens,
+      inputTokens: finalUsage?.input_tokens,
+      cachedTokens: finalUsage?.input_tokens_details.cached_tokens,
+      outputTokens: finalUsage?.output_tokens,
+      contextUsed: ctx.contextUsed,
       contextSize: ctx.contextSize ?? modelCfg.contextWindow ?? config.defaultContextWindow,
       handoffs: handoffCount,
       durationMs: Date.now() - turnStartedAt,

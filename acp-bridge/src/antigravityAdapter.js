@@ -85,10 +85,8 @@ async function run({
   let prompting = false;
   let nextId = 0;
   let stopped = false;
-  let sawReply = false;
   let hasFinalReply = false;
   const possibleToolRuns = new Map();
-  let untrackedTool = false;
 
   const send = (message) => {
     if (!child.stdin.destroyed) child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
@@ -140,13 +138,11 @@ async function run({
       if (update?.sessionUpdate === 'tool_call') {
         const callId = update.toolCallId;
         if (!callId || !possibleToolRuns.has(callId)) hasFinalReply = false;
-        if (!callId) untrackedTool = true;
-        else if (!possibleToolRuns.has(callId)) possibleToolRuns.set(callId, true);
+        if (callId && !possibleToolRuns.has(callId)) possibleToolRuns.set(callId, true);
       }
       if (update?.content?.type !== 'text') return;
       if (update.sessionUpdate === 'agent_message_chunk') {
         if (update.content.text.trim()) {
-          sawReply = true;
           hasFinalReply = true;
         }
         delta({ type: 'text_delta', text: update.content.text });
@@ -237,33 +233,31 @@ async function run({
       if (!allowedStops.includes(result?.stopReason)) {
         throw new Error(`Antigravity ended the turn with status "${result?.stopReason || 'unknown'}".`);
       }
-      return result.usage || {};
+      return result.usage;
     }
 
-    let usage = {};
-    if (compact && resume) usage = await sendPrompt([{ type: 'text', text: '/compact' }]);
-    if (!compact || !resume || content.length) usage = await sendPrompt(prompt);
-
-    if (!compact && !sawReply && !untrackedTool && ![...possibleToolRuns.values()].some(Boolean)) {
-      const recovery = [
-        'Finish answering the previous user request. Give the user your answer or explain what is still needed. Avoid repeating completed actions.',
-        possibleToolRuns.size ? 'Your previous native tool request was declined. Use ONLY Codex-provided tools whose names begin with mcp_codex_. If no Codex tool can do the work, explain the limitation in your reply.' : '',
-        possibleToolRuns.size ? toolInstructions : '',
-      ].filter(Boolean).join('\n');
-      const continued = await sendPrompt([{ type: 'text', text: recovery }]);
-      for (const [key, value] of Object.entries(continued)) usage[key] = (usage[key] || 0) + value;
+    const promptUsages = [];
+    if (compact && resume) promptUsages.push(await sendPrompt([{ type: 'text', text: '/compact' }]));
+    if (!compact || !resume || content.length) promptUsages.push(await sendPrompt(prompt));
+    const reported = promptUsages.filter(Boolean);
+    const usage = {};
+    for (const entry of reported) {
+      for (const [key, value] of Object.entries(entry)) {
+        if (Number.isFinite(value)) usage[key] = (usage[key] || 0) + value;
+      }
     }
 
     if (!compact && !hasFinalReply) {
-      throw new Error('Gemini stopped before giving a final reply. Check any tool results before retrying.');
+      throw new Error('Antigravity stopped before giving a final reply. Check any tool results before retrying.');
     }
 
-    const counts = {
+    const counts = Object.keys(usage).length ? {
       input_tokens: usage.inputTokens || 0,
       cache_read_input_tokens: usage.cachedReadTokens || 0,
       cache_creation_input_tokens: usage.cachedWriteTokens || 0,
       output_tokens: (usage.outputTokens || 0) + (usage.thoughtTokens || 0),
-    };
+      reasoning_tokens: usage.thoughtTokens || 0,
+    } : null;
     emit({ type: 'assistant', message: { usage: counts } });
     emit({ type: 'result', session_id: sid, usage: counts });
   } finally {

@@ -66,6 +66,18 @@ export function classifyUserText(text) {
   return 'context';
 }
 
+export function requestsDesktopTools(input) {
+  if (!Array.isArray(input)) return false;
+  for (let index = input.length - 1; index >= 0; index--) {
+    const item = input[index];
+    if (item?.type !== 'message' || item.role !== 'user') continue;
+    const text = textOf(item);
+    if (text && classifyUserText(text) === 'prompt') return /^\s*!agy-desktop(?:\s|$)/.test(text);
+    if (!text && Array.isArray(item.content) && item.content.some((part) => part.type === 'input_image')) return false;
+  }
+  return false;
+}
+
 export function lastMatch(text, re) {
   let found = null;
   for (const m of text.matchAll(re)) found = m;

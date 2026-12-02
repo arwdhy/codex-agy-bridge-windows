@@ -67,6 +67,24 @@ test('subscriptionEnvironment strips all API keys and rejects modelProvider over
   assert.throws(() => subscriptionEnvironment({}, fakeHome), /signed-in Google account/);
 });
 
+test('The optional AGY catalog keeps the leading native GPT selectable', async () => {
+  const { loadModels, DEFAULTS } = await import('../src/config.js');
+  const { mergeCatalog } = await import('../src/catalog.js');
+  const example = JSON.parse(fs.readFileSync(new URL('../config.models.example.json', import.meta.url), 'utf8'));
+  const models = loadModels(example);
+  const leadingGpt = { slug: 'gpt-first', visibility: 'list', priority: 10 };
+  const laterGpt = { slug: 'gpt-later', visibility: 'list', priority: 20 };
+  const built = mergeCatalog({ ...DEFAULTS, models }, null, [leadingGpt, laterGpt]);
+  const listed = built.filter((model) => model.visibility === 'list');
+
+  assert.deepEqual(listed.map((model) => model.slug), [
+    'gpt-first', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen',
+    'agy-claude-sonnet-5-5', 'agy-claude-opus-5-5', 'gpt-later',
+  ]);
+  assert.ok(listed.slice(1).every((model) => model.priority > leadingGpt.priority));
+  assert.equal(built.filter((model) => model.visibility === 'hide').length, 2);
+});
+
 test('Bridge HTTP SSE handles /models, Codex tool handoff over Windows Named Pipe, and declines non-Neon housekeeping', async (t) => {
   const { createBridge } = await import('../src/server.js');
   const { DEFAULTS } = await import('../src/config.js');
@@ -123,8 +141,10 @@ test('Bridge HTTP SSE handles /models, Codex tool handoff over Windows Named Pip
   const done1 = ev1.at(-1);
   assert.equal(done1.type, 'response.completed');
   assert.equal(done1.response.end_turn, false);
-  // Real-time usage_update from Antigravity ACP is forwarded during mid-turn tool handoff (not 0!)
-  assert.equal(done1.response.usage.input_tokens, 42000);
+  // Live context occupancy is available separately and must not become billable input.
+  assert.equal(done1.response.usage, null);
+  const waitingUsage = await (await fetch(`http://127.0.0.1:${server.address().port}/usage`)).json();
+  assert.equal(waitingUsage.activeTurns[0].contextUsed, 42000);
   const callItem = done1.response.output.find((i) => i.type === 'function_call');
   assert.equal(callItem.name, 'exec_command');
   assert.deepEqual(JSON.parse(callItem.arguments), { cmd: 'echo hello' }); // toolSummary stripped
@@ -147,8 +167,9 @@ test('Bridge HTTP SSE handles /models, Codex tool handoff over Windows Named Pip
   const done2 = ev2.at(-1);
   assert.equal(done2.type, 'response.completed');
   assert.equal(done2.response.end_turn, true);
-  // End-of-turn usage reflects accurate current context window occupancy (45600), not cumulative double-counted input
-  assert.equal(done2.response.usage.input_tokens, 45600);
+  assert.equal(done2.response.usage.input_tokens, 87600);
+  assert.equal(done2.response.usage.input_tokens_details.cached_tokens, 87000);
+  assert.equal(done2.response.usage.output_tokens, 35);
   const finalMsg = done2.response.output.find((i) => i.type === 'message' && i.phase === 'final_answer');
   assert.match(finalMsg.content[0].text, /Codex tool returned: hello-from-codex-harness/);
   const markerItem = done2.response.output.find((i) => i.encrypted_content?.startsWith('anb:v1:agy-'));
@@ -161,11 +182,13 @@ test('Bridge HTTP SSE handles /models, Codex tool handoff over Windows Named Pip
   assert.equal(usageJson.window5h.handoffs, 1);
   assert.ok(usageJson.window5h.totalTokens > 0);
   assert.equal(usageJson.recent[0].contextSize, 512000);
+  assert.equal(usageJson.recent[0].contextUsed, 45600);
+  assert.equal(usageJson.window5h.cachedTokens, 87000);
   assert.equal(state.contextWindow('gemini-4-neon-high'), 512000);
 
   const usageUiResp = await fetch(`http://127.0.0.1:${server.address().port}/usage/ui`);
   assert.equal(usageUiResp.status, 200);
-  assert.match(await usageUiResp.text(), /Antigravity \(Gemini 4 Neon\)/);
+  assert.match(await usageUiResp.text(), /Antigravity 本地实时用量/);
 
   const localUsageTurn = await fetch(`${baseUrl}/responses`, {
     method: 'POST',
@@ -193,6 +216,17 @@ test('Bridge HTTP SSE handles /models, Codex tool handoff over Windows Named Pip
   const ev3 = (await r3.text()).split('\n').filter((l) => l.startsWith('data: {')).map((l) => JSON.parse(l.slice(6)));
   assert.equal(ev3.at(-1).type, 'response.failed');
   assert.match(ev3.at(-1).response.error.message, /Automatic model fallback is disabled/);
+
+  // The fake agent would answer on a second prompt, so failure here proves no automatic retry.
+  process.env.FAKE_AGY_SCENARIO = 'missing-reply';
+  const noReply = await fetch(`${baseUrl}/responses`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'thread-id': 'thr-missing-reply' },
+    body: JSON.stringify(reqBody),
+  });
+  const noReplyEvents = (await noReply.text()).split('\n').filter((l) => l.startsWith('data: {')).map((l) => JSON.parse(l.slice(6)));
+  assert.equal(noReplyEvents.at(-1).type, 'response.failed');
+  assert.match(noReplyEvents.at(-1).response.error.message, /before giving a final reply/);
 });
 
 test('Bridge WebSocket supports Neon turns and previous_response_id continuation', async (t) => {
@@ -272,6 +306,8 @@ test('codexToolCatalog prioritizes core Codex tools and filters bloated codex_ap
       name: 'mcp__handoff',
       tools: [{ type: 'function', name: 'handoff_plan', parameters: { type: 'object' } }],
     },
+    { type: 'namespace', name: 'mcp__cua_repl', tools: [{ type: 'function', name: 'js' }] },
+    { type: 'namespace', name: 'mcp__codex_apps__remote_desktop_commander', tools: [{ type: 'function', name: 'get_config' }] },
     { type: 'function', name: 'write_stdin', parameters: { type: 'object' } },
     { type: 'custom', name: 'apply_patch', description: 'Apply patch' },
     { type: 'function', name: 'exec_command', parameters: { type: 'object', properties: { cmd: { type: 'string' } } } },
@@ -286,6 +322,10 @@ test('codexToolCatalog prioritizes core Codex tools and filters bloated codex_ap
   assert.equal(names.includes('view_image'), true);
   assert.equal(names.some((n) => n.includes('codex_apps')), false);
   assert.equal(names.some((n) => n.includes('handoff')), false);
+  assert.equal(names.some((n) => n.includes('cua_repl') || n.includes('remote_desktop')), false);
+  const desktop = codexToolCatalog(codexTools, { includeDesktopTools: true });
+  assert.equal(desktop.has('cua_repl__js'), true);
+  assert.equal([...desktop.keys()].some((n) => n.includes('remote_desktop')), true);
   assert.equal(filtered.stats.filteredApps, 80);
   assert.equal(filtered.stats.filteredHandoff, 1);
 
@@ -296,7 +336,13 @@ test('codexToolCatalog prioritizes core Codex tools and filters bloated codex_ap
   assert.equal([...allowGithub.keys()].some((n) => n.startsWith('codex_apps__github__')), true);
 
   // Verify history budget uses filtered offeredTools instead of raw bloated tools
-  const { parseCodexRequest } = await import('../src/codexInput.js');
+  const { parseCodexRequest, requestsDesktopTools } = await import('../src/codexInput.js');
+  const desktopRequest = { type: 'message', role: 'user', content: [{ type: 'input_text', text: '!agy-desktop\nInspect the window' }] };
+  const desktopReply = { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '!agy-desktop' }] };
+  const regularRequest = { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Now run the tests' }] };
+  assert.equal(requestsDesktopTools([desktopRequest, desktopReply]), true);
+  assert.equal(requestsDesktopTools([desktopRequest, desktopReply, regularRequest]), false);
+  assert.equal(requestsDesktopTools([regularRequest, desktopReply]), false);
   const hugeApps = [{
     type: 'namespace',
     name: 'mcp__codex_apps__mega',
@@ -392,6 +438,7 @@ test('Desktop hybrid mode merges GPT + Gemini Neon catalogs, sanitizes cross-mod
         models: [
           { slug: 'gpt-6.2-sol', display_name: 'GPT-6.2 Sol', visibility: 'list', priority: 1, context_window: 272000 },
           { slug: 'gpt-6.2-astra', display_name: 'GPT-6.2 Astra', visibility: 'list', priority: 2, context_window: 272000 },
+          { slug: 'gpt-6.1-sol', display_name: 'GPT-6.1 Sol', visibility: 'list', priority: 5, context_window: 272000 },
         ],
       }));
     }
@@ -419,7 +466,10 @@ test('Desktop hybrid mode merges GPT + Gemini Neon catalogs, sanitizes cross-mod
   const upstreamUrl = `http://127.0.0.1:${upstreamServer.address().port}/backend-api/codex`;
 
   const state = new State(path.join(tmpRoot, 'hybrid-state.json'));
-  const { server } = createBridge({ ...DEFAULTS, upstream: upstreamUrl, antigravityPath: fakeAgyBin, logLevel: 'error' }, state);
+  const [neon, ...aliases] = DEFAULTS.models;
+  const carbon = { ...neon, slug: 'gemini-4-carbon', displayName: 'Gemini 4 Carbon', antigravityModel: 'gemini-4-carbon', priority: 4 };
+  const models = [{ ...neon, priority: 4 }, carbon, ...aliases];
+  const { server } = createBridge({ ...DEFAULTS, models, upstream: upstreamUrl, antigravityPath: fakeAgyBin, logLevel: 'error' }, state);
   process.env.FAKE_AGY_SCENARIO = 'normal';
   t.after(async () => {
     delete process.env.FAKE_AGY_SCENARIO;
@@ -430,10 +480,10 @@ test('Desktop hybrid mode merges GPT + Gemini Neon catalogs, sanitizes cross-mod
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}/backend-api/codex`;
 
-  // 1. Desktop /models merges GPT + Gemini 4 Neon (no Claude)
+  // 1. Desktop receives the promoted AGY models in display order.
   const m1 = await (await fetch(`${baseUrl}/models`, { headers: { authorization: 'Bearer test-token' } })).json();
   const slugs = m1.models.map((m) => m.slug);
-  assert.deepEqual(slugs, ['gpt-6.2-sol', 'gpt-6.2-astra', 'gemini-4-neon', 'gemini-4-neon-high', 'gemini-4-neon-xhigh']);
+  assert.deepEqual(slugs, ['gpt-6.2-sol', 'gpt-6.2-astra', 'gemini-4-neon', 'gemini-4-carbon', 'gpt-6.1-sol', 'gemini-4-neon-high', 'gemini-4-neon-xhigh']);
 
   // 2. Cached catalog survives brief upstream outage
   upstreamDown = true;

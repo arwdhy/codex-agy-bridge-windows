@@ -211,12 +211,12 @@ export class ResponsesStream {
   }
 }
 
-export function usageObject({ input = 0, cached = 0, output = 0 } = {}) {
+export function usageObject({ input = 0, cached = 0, output = 0, reasoning = 0 } = {}) {
   return {
     input_tokens: input,
     input_tokens_details: { cached_tokens: cached },
     output_tokens: output,
-    output_tokens_details: { reasoning_tokens: 0 },
+    output_tokens_details: { reasoning_tokens: reasoning },
     total_tokens: input + output,
   };
 }

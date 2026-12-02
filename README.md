@@ -10,6 +10,13 @@
 - **适配 Windows 的日常使用。** 通过 Windows 命名管道传递工具请求，支持当前用户登录时后台启动，支持读取系统代理，并提供状态、停止和回滚脚本。
 - **聊天里就能看用量。** 在 Neon 对话输入 `!agy-usage`，可查看这台机器经桥接记录的近 5 小时、24 小时、7 天用量。查询在本机处理。Google 账户的剩余额度以 agy 自带的 `/usage` 为准。
 
+## 本次更新
+
+- **模型菜单更好找。** 默认将 Neon 放到模型菜单前面，同时保留首个 GPT 选项。Carbon、Hydrogen、Claude Sonnet 5.5 和 Claude Opus 5.5 可以按账户可用性选配。
+- **减少额外请求和输入。** 空回复直接报错，由你决定是否重试。默认向 AGY 提供最多 32 个 Codex 工具，重建会话时的历史回传预算约为 50K Token。Neon 模型窗口仍为 512K。
+- **桌面工具按需开启。** 要在 AGY 对话中使用桌面或浏览器工具，可以让当前消息以 `!agy-desktop` 开头。可用工具仍取决于 Codex 当前会话提供的权限和功能。
+- **把两种用量指标分开。** 工具交接时的上下文占用仍可在本地看板查看。轮次完成后向 Codex 返回 ACP 上报的输入、缓存和输出用量。
+
 ## 安装
 
 需要 Windows、PowerShell、Node.js 22.15 或更新版本、npm，以及已分别登录的 Codex 和官方 Antigravity CLI。先运行 `agy models`，确认自己的账户有 Gemini 4 Neon。克隆仓库后请保留该目录，后台任务从这里加载程序。
@@ -28,6 +35,19 @@ cd codex-agy-bridge-windows
 .\acp-bridge\scripts\install-neon.ps1 -Mode isolated
 codex -p neon
 ```
+
+## 启用更多 AGY 模型
+
+运行 `agy models`，确认账户支持哪些模型，然后参照 [多模型示例配置](acp-bridge/config.models.example.json) 更新 `%USERPROFILE%\.agy-neon-bridge\config.json`。没有本地配置时可以复制示例，再删除账户不支持的可选模型。有现有配置时，只合并示例的 `models` 内容并保留其他设置。
+
+已有安装可以在原目录更新代码并重启桥接。等正在使用桥接的任务结束后，在仓库根目录执行。
+
+```powershell
+git pull --ff-only
+.\acp-bridge\scripts\start-bridge.ps1 -Restart
+```
+
+重新打开桌面模型菜单。如果桌面还在显示缓存的旧菜单，可以退出并重新打开 Codex。
 
 ## 状态和回滚
 

@@ -39,6 +39,11 @@ function isHandoffNamespace(namespaceName, toolName) {
   return ns === 'mcp__handoff' || ns === 'handoff' || name.startsWith('handoff__') || name.startsWith('handoff_');
 }
 
+function isDesktopNamespace(namespaceName) {
+  const namespace = namespaceName.replace(/^mcp__/, '').replace(/^codex_apps__/, '');
+  return /^(?:cua_repl|computer_use|desktop_commander|remote_desktop_commander)(?:__|$)/.test(namespace);
+}
+
 function toolPriority(mcpName, namespaceName) {
   const coreIdx = CORE_TOOL_PRIORITY.indexOf(mcpName);
   if (coreIdx >= 0) return coreIdx;
@@ -52,11 +57,12 @@ export function codexToolCatalog(tools, options = {}) {
   const {
     includeCodexApps = false,
     includeHandoffMcp = false,
+    includeDesktopTools = false,
     allowedToolNamespaces = [],
-    maxCodexTools = 64,
+    maxCodexTools = 32,
   } = options;
   const allowedNs = new Set(Array.isArray(allowedToolNamespaces) ? allowedToolNamespaces : []);
-  const stats = { total: 0, exposed: 0, filteredApps: 0, filteredHandoff: 0, truncated: 0 };
+  const stats = { total: 0, exposed: 0, filteredApps: 0, filteredHandoff: 0, filteredDesktop: 0, truncated: 0 };
   const candidates = [];
 
   const add = (tool, namespace) => {
@@ -65,7 +71,12 @@ export function codexToolCatalog(tools, options = {}) {
     stats.total += 1;
     const nsName = namespace?.name || '';
     const explicitlyAllowed = nsName && (allowedNs.has(nsName) || allowedNs.has(nsName.replace(/^mcp__/, '')));
-    if (!includeCodexApps && !explicitlyAllowed && isCodexAppsNamespace(nsName, tool.name)) {
+    const desktop = isDesktopNamespace(nsName);
+    if (desktop && !includeDesktopTools && !explicitlyAllowed) {
+      stats.filteredDesktop += 1;
+      return;
+    }
+    if (!desktop && !includeCodexApps && !explicitlyAllowed && isCodexAppsNamespace(nsName, tool.name)) {
       stats.filteredApps += 1;
       return;
     }
@@ -79,7 +90,7 @@ export function codexToolCatalog(tools, options = {}) {
     const custom = tool.type === 'custom';
     candidates.push({
       mcpName,
-      priority: toolPriority(mcpName, nsName),
+      priority: desktop ? 35 : toolPriority(mcpName, nsName),
       order: candidates.length,
       entry: {
         name: tool.name,
