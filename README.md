@@ -216,7 +216,7 @@ npm test
 
 ![Antigravity 本地实时用量看板](docs/images/bridge-usage-dashboard.png)
 
-[查看截图目录与取图说明](docs/images/README.md)。
+[真实 Codex CLI 工具交接记录](docs/images/codex-tool-handoff-trace.png) · [截图目录与取图说明](docs/images/README.md)
 
 ## 项目结构
 

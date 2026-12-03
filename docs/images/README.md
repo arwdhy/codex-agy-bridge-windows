@@ -10,9 +10,13 @@ Capture the following from a real Windows installation. A fresh Codex conversati
 | `codex-tool-handoff.png` | A Gemini 4 Neon conversation in which Codex reads a public test file and displays the tool call and its result. / 在 Neon 对话中让 Codex 读取公开测试文件，保留工具调用和结果。 |
 | [bridge-usage-dashboard.png](bridge-usage-dashboard.png) | The running bridge's `http://127.0.0.1:18789/usage/ui` page after the demonstration. / 演示结束后打开本机桥接看板，保留统计周期和指标名称。 |
 
-The Usage screenshot was captured on Windows 11 (build 26200) on 2026-12-03. The refresh time, private counts, and recent turns are obscured. The two Codex screen captures are pending.
+The Usage screenshot was captured on Windows 11 (build 26200) on 2026-12-03. The refresh time, private counts, and recent turns are obscured. The two Codex Desktop screen captures are pending.
 
-Usage 看板截图于 2026-12-03 取自 Windows 11（内部版本 26200）。画面已遮盖刷新时间、私人用量及最近回合。两张 Codex 客户端截图待补。
+Usage 看板截图于 2026-12-03 取自 Windows 11（内部版本 26200）。画面已遮盖刷新时间、私人用量及最近回合。两张 Codex Desktop 界面截图待补。
+
+[Codex CLI tool handoff trace](codex-tool-handoff-trace.png) shows a real Windows run of commit `3a5d4ac` with Codex CLI 0.171.0. Codex read a public test file, and the bridge received the result. The provider reported a network error in its final reply.
+
+[Codex CLI 工具交接记录](codex-tool-handoff-trace.png) 取自 Windows 上 `3a5d4ac` 与 Codex CLI 0.171.0 的真实运行日志。Codex 读取公开测试文件，桥接收到了工具结果，服务商随后返回网络错误。
 
 Crop to the relevant UI. Redact account details, file paths, conversation history, session IDs, and private usage figures before publishing. Review the final PNGs at full size. Record the Windows/Codex version and bridge commit when adding each image, and link the checked image from both READMEs.
 

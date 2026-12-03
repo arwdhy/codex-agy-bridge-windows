@@ -216,7 +216,7 @@ Usage dashboard captured from a running Windows bridge. Personal totals and turn
 
 ![Antigravity local usage dashboard](docs/images/bridge-usage-dashboard.png)
 
-[See the screenshot directory and capture notes](docs/images/README.md).
+[Real Codex CLI tool handoff trace](docs/images/codex-tool-handoff-trace.png) · [Screenshot directory and capture notes](docs/images/README.md)
 
 ## Repository layout
 
