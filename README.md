@@ -20,7 +20,7 @@ Codex 原生使用 GPT 模型。这个项目通过本机 ACP 桥接，把官方 
 
 ## 工作原理
 
-~~~mermaid
+```mermaid
 flowchart LR
     C["Codex CLI / Desktop"]
     B["本机 ACP Bridge<br/>127.0.0.1:18789"]
@@ -34,7 +34,7 @@ flowchart LR
     B <-->|"GPT 请求（仅 Desktop 混合模式）"| O
     A -->|"工具请求"| B
     B -->|"交回当前 Codex 会话执行"| C
-~~~
+```
 
 - Gemini 请求通过官方 AGY CLI 的 ACP 接口处理。
 - Gemini 发起的工具调用会回到当前 Codex 会话，由 Codex 按当前权限执行。
@@ -161,7 +161,8 @@ git pull --ff-only
 - Gemini 4 Neon 的默认上下文窗口配置为 512K；实际模型能力和账号可用性以服务商为准。
 - 本机桥接状态、会话标记和用量记录默认保存在用户目录下的 `.agy-neon-bridge`。不要把该目录、个人 Codex 配置或认证信息上传到公开 Issue。
 - 提示词、模型请求以及模型处理所需的工具结果会发送给所选模型服务。请勿提交你无权向相应服务商披露的数据。
-- 安装器会备份需要修改的 Codex 配置；遇到已有的非托管 `openai_base_url` 或 `antigravity` provider 配置时会拒绝覆盖。不要手动删除配置标记来强行安装。
+- 修改现有 `config.toml` 时，安装器会先生成带时间戳的备份，并拒绝覆盖非本项目管理的 `openai_base_url` 或 `antigravity` provider 配置。不要手动删除配置标记来强行安装。
+- 安装器会创建或更新 Codex home 下的 `neon.config.toml`。如果你已经自定义过这个文件，请先自行备份。
 
 本项目是独立社区项目，与 OpenAI、Google 或 Antigravity 官方均无隶属关系。它不提供 Codex 或 AGY 账号，不提供额外模型额度，也不保证任何特定模型长期可用。
 
