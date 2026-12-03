@@ -54,23 +54,30 @@ flowchart LR
 
 You need:
 
-- Windows and PowerShell
+- Windows and PowerShell, plus Git for the `git clone` command below
 - Node.js **22.15.0 or newer**, plus npm
-- Codex CLI installed and signed in
+- Codex CLI installed and signed in, plus Codex Desktop if you choose hybrid mode
 - The official Google Antigravity CLI (`agy`) installed and signed in
 - Gemini 4 Neon available in your account's `agy models` catalogue
 
 The installer checks that `node`, `npm`, `codex`, and `agy` are available. By default, it also checks for `gemini-4-neon-high` in the live AGY model catalogue. If the model is not available to your account, installation stops; the bridge cannot grant access.
 
-### Option A: Codex Desktop (default)
+### Get the source
 
-Run in PowerShell:
+Run in PowerShell. Keep the checkout in place because the background task loads the bridge from this directory.
 
-~~~powershell
+```powershell
 git clone https://github.com/arwdhy/codex-agy-bridge-windows.git
 cd codex-agy-bridge-windows
+```
+
+### Option A: Codex Desktop (default)
+
+From the repository root, run:
+
+```powershell
 .\acp-bridge\scripts\install-neon.ps1
-~~~
+```
 
 After installation:
 
@@ -81,18 +88,18 @@ After installation:
 
 ### Option B: Isolated Codex CLI profile
 
-For terminal-only use:
+Run from the same repository root. `-NoAutostart` skips creating a logon task. The bridge still starts immediately.
 
-~~~powershell
-.\acp-bridge\scripts\install-neon.ps1 -Mode isolated
+```powershell
+.\acp-bridge\scripts\install-neon.ps1 -Mode isolated -NoAutostart
 codex -p neon
-~~~
+```
 
 You can select the XHigh alias explicitly:
 
-~~~powershell
+```powershell
 codex -p neon -m gemini-4-neon-xhigh
-~~~
+```
 
 Isolated mode adds only the provider configuration and `neon` profile required by the bridge. It does not replace your existing `openai_base_url`.
 
@@ -107,14 +114,14 @@ Run these from the repository root:
 | Stop | `.\acp-bridge\scripts\stop-bridge.ps1` |
 | Roll back bridge configuration | `.\acp-bridge\scripts\rollback-neon.ps1` |
 
-The rollback script removes Codex configuration and the logon task managed by this project, then stops the bridge. It does not intentionally remove configuration that is not marked as bridge-managed.
+Finish active bridge tasks first. Rollback removes the logon task, stops the bridge, and removes the marked Codex route, provider, and `neon.config.toml` profile. It leaves bridge configuration, usage, and logs under `.agy-neon-bridge`. Fully quit and reopen Codex Desktop after rollback. If you installed on a custom port, pass the same `-Port` to the status, start, stop, and rollback scripts.
 
 To update an existing checkout, finish active bridge tasks first, then run:
 
-~~~powershell
+```powershell
 git pull --ff-only
 .\acp-bridge\scripts\start-bridge.ps1 -Restart
-~~~
+```
 
 If an update changes dependencies, rerun the installer.
 
@@ -124,9 +131,9 @@ If an update changes dependencies, rerun the installer.
 
 Type this in a Gemini conversation:
 
-~~~text
+```text
 !agy-usage
-~~~
+```
 
 This reports usage recorded by the bridge on **this machine**. It is not the live remaining quota for your Google account. Use the official Antigravity `/usage` information for provider-side quota.
 
@@ -138,9 +145,9 @@ While the bridge is running, the local usage page is available at:
 
 If the current Codex session exposes desktop or browser tools, start a message with:
 
-~~~text
+```text
 !agy-desktop
-~~~
+```
 
 This requests the available desktop tools for that message. The actual tool set and permissions are still determined by the current Codex session.
 
@@ -156,13 +163,13 @@ Before enabling any optional model, run `agy models` and confirm that your accou
 
 ## Defaults and security boundaries
 
-- The default listener is `127.0.0.1:18789`. Do not expose it to your LAN without reviewing the security implications.
+- The default listener is `127.0.0.1:18789`. Keep it on loopback in a trusted, single-user Windows environment. The local AGY routes have no separate client authentication.
 - By default, up to 32 Codex tools are offered to AGY. The default history replay budget for rebuilding a session is about 50K tokens.
 - Gemini 4 Neon is configured with a 512K context window by default. Actual model capabilities and account availability are determined by the provider.
 - Bridge state, session markers, and local usage records are stored under `.agy-neon-bridge` in your user home directory by default. Do not upload this directory, personal Codex configuration, or authentication data to public issues.
 - Prompts, model requests, and tool results needed by the model are sent to the selected model provider. Do not send data that you are not authorized to disclose to that provider.
 - Before changing an existing `config.toml`, the installer creates a timestamped backup. It refuses to overwrite an unmanaged `openai_base_url` or unmanaged `antigravity` provider section. Do not remove configuration markers manually to force installation.
-- The installer creates or updates `neon.config.toml` under your Codex home directory. Back up this file first if you have customized it.
+- The installer creates or updates `neon.config.toml` under your Codex home directory. If an unmanaged file already exists at that path, the installer stops and preserves it. Back up any edits you made to a bridge-generated profile before reinstalling.
 
 This is an independent community project and is not affiliated with OpenAI, Google, or Antigravity. It does not provide Codex or AGY accounts, additional model quota, or a guarantee that any particular model will remain available.
 
@@ -180,14 +187,14 @@ Confirm that the installer completed successfully, then fully quit and reopen Co
 
 Run these commands from the repository root:
 
-~~~powershell
+```powershell
 .\acp-bridge\scripts\status-bridge.ps1
 .\acp-bridge\scripts\start-bridge.ps1 -Restart
-~~~
+```
 
 **The installer refuses to change Codex configuration.**
 
-If your existing `config.toml` contains an unmanaged `openai_base_url` or an unmanaged `[model_providers.antigravity]` section, the installer stops to avoid overwriting your settings. Inspect the existing configuration before deciding how to proceed.
+If the installer finds an unmanaged `openai_base_url`, `[model_providers.antigravity]` section, or `neon.config.toml` profile, the installer stops to avoid overwriting your settings. Inspect the existing configuration before deciding how to proceed.
 
 **Local usage differs from the Google account's remaining quota.**
 
@@ -195,13 +202,17 @@ If your existing `config.toml` contains an unmanaged `openai_base_url` or an unm
 
 ## Development and tests
 
-~~~powershell
+```powershell
 cd acp-bridge
 npm ci
 npm test
-~~~
+```
 
 The test suite uses a mock AGY process and local test services. It covers bridge behavior, tool handoff, configuration rollback, HTTP, and WebSocket paths. It is not an end-to-end availability test against a real Google account.
+
+## Screenshots
+
+[See the screenshot directory and capture notes](docs/images/README.md).
 
 ## Repository layout
 

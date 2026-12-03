@@ -158,6 +158,13 @@ export function applyCodexNeonConfig({
   const profilePath = path.join(codexHome, 'neon.config.toml');
   fs.mkdirSync(codexHome, { recursive: true });
 
+  const existingProfile = fs.existsSync(profilePath) ? fs.readFileSync(profilePath, 'utf8') : null;
+  const managedProfile = existingProfile !== null &&
+    stripBom(existingProfile).split(/\r?\n/, 1)[0] === PROFILE_HEADER;
+  if (!remove && existingProfile !== null && !managedProfile) {
+    throw new Error('An unmanaged neon.config.toml already exists in Codex home; leaving it unchanged.');
+  }
+
   const exists = fs.existsSync(configPath);
   const original = exists ? fs.readFileSync(configPath, 'utf8') : '';
   const updated = updateCodexConfigToml(original, baseUrl, { remove, mode });
@@ -181,9 +188,8 @@ export function applyCodexNeonConfig({
 
   let profileAction = 'unchanged';
   if (remove) {
-    if (fs.existsSync(profilePath)) {
-      const content = fs.readFileSync(profilePath, 'utf8');
-      if (content.includes(PROFILE_HEADER)) {
+    if (existingProfile !== null) {
+      if (managedProfile) {
         fs.rmSync(profilePath, { force: true });
         profileAction = 'removed';
       } else {
@@ -192,7 +198,7 @@ export function applyCodexNeonConfig({
     }
   } else {
     const profileText = buildNeonProfileToml(baseUrl, { model, effort });
-    if (!fs.existsSync(profilePath) || fs.readFileSync(profilePath, 'utf8') !== profileText) {
+    if (existingProfile !== profileText) {
       fs.writeFileSync(profilePath, profileText, 'utf8');
       profileAction = 'written';
     }

@@ -45,8 +45,8 @@ if (-not $SkipModelCheck) {
 
 Push-Location $BridgeRoot
 try {
-    npm install --no-audit --no-fund
-    if ($LASTEXITCODE -ne 0) { throw "npm install failed in acp-bridge." }
+    npm ci --no-audit --no-fund
+    if ($LASTEXITCODE -ne 0) { throw "npm ci failed in acp-bridge." }
     if (-not $SkipTests) {
         npm test
         if ($LASTEXITCODE -ne 0) { throw "acp-bridge tests failed; aborting installation." }

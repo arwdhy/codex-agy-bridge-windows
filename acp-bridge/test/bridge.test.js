@@ -400,7 +400,19 @@ test('configureCodex surgically adds and rolls back [model_providers.antigravity
   assert.equal(removed.configChanged, true);
   assert.equal(removed.profileAction, 'removed');
   assert.equal(fs.readFileSync(configPath, 'utf8'), originalToml);
-  assert.equal(fs.existsSync(path.join(fakeCodexHome, 'neon.config.toml')), false);
+  const profilePath = path.join(fakeCodexHome, 'neon.config.toml');
+  assert.equal(fs.existsSync(profilePath), false);
+
+  // A pre-existing custom profile must survive installation and rollback.
+  const customProfile = 'model = "custom"\n# agy-neon-bridge managed profile (codex -p neon)\n';
+  fs.writeFileSync(profilePath, customProfile, 'utf8');
+  for (const mode of ['desktop', 'isolated']) {
+    assert.throws(() => applyCodexNeonConfig({ codexHome: fakeCodexHome, mode }), /unmanaged neon\.config\.toml/);
+    assert.equal(fs.readFileSync(configPath, 'utf8'), originalToml);
+    assert.equal(fs.readFileSync(profilePath, 'utf8'), customProfile);
+  }
+  assert.equal(applyCodexNeonConfig({ codexHome: fakeCodexHome, remove: true }).profileAction, 'kept-unmanaged');
+  assert.equal(fs.readFileSync(profilePath, 'utf8'), customProfile);
 
   // Refuses to touch an unmanaged [model_providers.antigravity] or unmanaged openai_base_url
   assert.throws(

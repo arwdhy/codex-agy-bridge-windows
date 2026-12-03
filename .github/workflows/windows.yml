@@ -1,0 +1,61 @@
+name: Windows bridge checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - name: Test and smoke-check installation and rollback
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $smokeRoot = Join-Path $env:RUNNER_TEMP 'bridge-smoke'
+          $mockBin = New-Item -ItemType Directory -Path (Join-Path $smokeRoot 'bin') -Force
+          $env:PATH = "$($mockBin.FullName);$env:PATH"
+          $env:AGY_NEON_BRIDGE_HOME = Join-Path $smokeRoot 'bridge-home'
+          $env:CODEX_HOME = (New-Item -ItemType Directory -Path (Join-Path $smokeRoot 'codex-home') -Force).FullName
+          Set-Content (Join-Path $mockBin.FullName 'agy.cmd') '@echo gemini-4-neon-high'
+          Set-Content (Join-Path $mockBin.FullName 'codex.cmd') '@echo codex-test'
+          $config = Join-Path $env:CODEX_HOME 'config.toml'
+          $profile = Join-Path $env:CODEX_HOME 'neon.config.toml'
+          $original = "model = ""gpt-test""`n"
+          [IO.File]::WriteAllText($config, $original)
+
+          foreach ($mode in @('isolated', 'desktop')) {
+            $installOptions = @{
+              Mode = $mode
+              Port = 28789
+              NoAutostart = $true
+              NoStart = $true
+              SkipTests = ($mode -eq 'desktop')
+            }
+            .\acp-bridge\scripts\install-neon.ps1 @installOptions
+            $installed = Get-Content -Raw $config
+            if (!(Test-Path $profile) -or $installed -notmatch '\[model_providers\.antigravity\]') {
+              throw "Missing managed provider or profile in $mode mode."
+            }
+            if (($installed -match 'openai_base_url') -ne ($mode -eq 'desktop')) {
+              throw "Wrong default route in $mode mode."
+            }
+            .\acp-bridge\scripts\rollback-neon.ps1 -Port 28789
+            if ((Get-Content -Raw $config) -cne $original -or (Test-Path $profile)) {
+              throw "Rollback did not restore the original files in $mode mode."
+            }
+          }

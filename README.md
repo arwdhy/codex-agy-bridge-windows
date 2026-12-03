@@ -54,23 +54,30 @@ flowchart LR
 
 请先准备：
 
-- Windows 和 PowerShell
+- Windows 和 PowerShell。按下文使用 `git clone` 时需要 Git。
 - Node.js **22.15.0 或更新版本**，以及 npm
-- 已安装并登录的 Codex CLI
+- 已安装并登录的 Codex CLI。选择桌面混合模式时，还需要安装 Codex Desktop。
 - 已安装并登录的官方 Google Antigravity CLI（`agy`）
 - 在 `agy models` 输出中确认账号可用的 Gemini 4 Neon 模型
 
 安装器会检查 `node`、`npm`、`codex` 和 `agy` 是否可用，并默认检查 AGY 模型目录中是否存在 `gemini-4-neon-high`。如果模型尚未对你的账号开放，安装会停止，不会替你解锁模型。
 
-### 方式 A：Codex Desktop（默认）
+### 获取源码
 
-在 PowerShell 中执行：
+在 PowerShell 中执行以下命令。请保留克隆的目录，后台任务会从这里加载桥接程序。
 
-~~~powershell
+```powershell
 git clone https://github.com/arwdhy/codex-agy-bridge-windows.git
 cd codex-agy-bridge-windows
+```
+
+### 方式 A：Codex Desktop（默认）
+
+在仓库根目录执行：
+
+```powershell
 .\acp-bridge\scripts\install-neon.ps1
-~~~
+```
 
 安装完成后：
 
@@ -81,18 +88,18 @@ cd codex-agy-bridge-windows
 
 ### 方式 B：Codex CLI 隔离模式
 
-如果只想在终端中使用 Gemini：
+在同一仓库根目录执行。`-NoAutostart` 跳过创建登录任务，桥接仍会立即启动。
 
-~~~powershell
-.\acp-bridge\scripts\install-neon.ps1 -Mode isolated
+```powershell
+.\acp-bridge\scripts\install-neon.ps1 -Mode isolated -NoAutostart
 codex -p neon
-~~~
+```
 
 也可以显式选择模型配置：
 
-~~~powershell
+```powershell
 codex -p neon -m gemini-4-neon-xhigh
-~~~
+```
 
 隔离模式只添加桥接所需的 provider 配置和 `neon` profile，不会替换你原有的 `openai_base_url`。
 
@@ -107,14 +114,14 @@ codex -p neon -m gemini-4-neon-xhigh
 | 停止桥接 | `.\acp-bridge\scripts\stop-bridge.ps1` |
 | 回滚桥接配置 | `.\acp-bridge\scripts\rollback-neon.ps1` |
 
-回滚脚本会移除由本项目管理的 Codex 配置和登录自启动任务，并停止桥接；不会主动删除未标记为本项目管理的配置。
+请先结束正在运行的桥接任务。回滚脚本会移除登录任务、停止桥接，再清理带有本项目标记的 Codex 路由、provider 和 `neon.config.toml`。用户目录 `.agy-neon-bridge` 下的桥接配置、用量及日志仍保留。回滚后完全退出并重新打开 Codex Desktop。自定义过端口时，为状态、启动、停止和回滚命令都传入同一个 `-Port`。
 
 更新已有安装时，先结束正在运行的桥接任务，再执行：
 
-~~~powershell
+```powershell
 git pull --ff-only
 .\acp-bridge\scripts\start-bridge.ps1 -Restart
-~~~
+```
 
 如果更新涉及依赖变化，请重新运行安装脚本。
 
@@ -124,9 +131,9 @@ git pull --ff-only
 
 在 Gemini 对话中输入：
 
-~~~text
+```text
 !agy-usage
-~~~
+```
 
 它展示的是**这台机器通过桥接记录的用量**，不是 Google 账号的实时剩余额度。账号可用额度请以官方 AGY 提供的 `/usage` 信息为准。
 
@@ -138,9 +145,9 @@ git pull --ff-only
 
 如果当前 Codex 会话提供了桌面或浏览器工具，可以在需要使用它们的消息开头加入：
 
-~~~text
+```text
 !agy-desktop
-~~~
+```
 
 这只会请求当前消息启用可用的桌面工具；实际可用范围仍由当前 Codex 会话提供的工具和权限决定。
 
@@ -156,13 +163,13 @@ git pull --ff-only
 
 ## 默认行为与安全边界
 
-- 默认监听 `127.0.0.1:18789`，不建议未经审查就改成对局域网开放。
+- 监听地址默认为 `127.0.0.1:18789`。桥接适用于受信任的单用户 Windows 环境，本地 AGY 路由没有单独的客户端认证。请保持回环监听。
 - 默认最多向 AGY 提供 32 个 Codex 工具；会话重建时的历史回传预算默认约为 50K tokens。
 - Gemini 4 Neon 的默认上下文窗口配置为 512K；实际模型能力和账号可用性以服务商为准。
 - 本机桥接状态、会话标记和用量记录默认保存在用户目录下的 `.agy-neon-bridge`。不要把该目录、个人 Codex 配置或认证信息上传到公开 Issue。
 - 提示词、模型请求以及模型处理所需的工具结果会发送给所选模型服务。请勿提交你无权向相应服务商披露的数据。
 - 修改现有 `config.toml` 时，安装器会先生成带时间戳的备份，并拒绝覆盖非本项目管理的 `openai_base_url` 或 `antigravity` provider 配置。不要手动删除配置标记来强行安装。
-- 安装器会创建或更新 Codex home 下的 `neon.config.toml`。如果你已经自定义过这个文件，请先自行备份。
+- 安装器会创建或更新 Codex home 下的 `neon.config.toml`。有同名的非托管配置时，安装器会停止并保留原文件。重新安装前，请先备份你对桥接生成的 profile 所做的自定义。
 
 本项目是独立社区项目，与 OpenAI、Google 或 Antigravity 官方均无隶属关系。它不提供 Codex 或 AGY 账号，不提供额外模型额度，也不保证任何特定模型长期可用。
 
@@ -180,14 +187,14 @@ git pull --ff-only
 
 在仓库根目录运行：
 
-~~~powershell
+```powershell
 .\acp-bridge\scripts\status-bridge.ps1
 .\acp-bridge\scripts\start-bridge.ps1 -Restart
-~~~
+```
 
 **4. 安装器拒绝修改 Codex 配置。**
 
-如果原有 `config.toml` 已经设置了非本项目管理的 `openai_base_url`，或存在非托管的 `[model_providers.antigravity]`，安装器会停止以避免覆盖你的配置。请先检查现有配置，再决定如何处理。
+如果检测到非托管的 `openai_base_url`、`[model_providers.antigravity]` 或 `neon.config.toml`，安装器会停止以避免覆盖你的配置。请先检查现有配置，再决定如何处理。
 
 **5. 本机用量与 Google 账号剩余额度不一致。**
 
@@ -195,13 +202,17 @@ git pull --ff-only
 
 ## 本地开发与测试
 
-~~~powershell
+```powershell
 cd acp-bridge
 npm ci
 npm test
-~~~
+```
 
 测试使用模拟 AGY 进程和本机测试服务，覆盖桥接、工具交接、配置回滚、HTTP 与 WebSocket 等路径。它不等同于使用真实 Google 账号进行端到端服务可用性测试。
+
+## 实机展示
+
+[查看截图目录与取图说明](docs/images/README.md)。
 
 ## 项目结构
 
