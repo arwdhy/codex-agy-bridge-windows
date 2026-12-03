@@ -212,6 +212,10 @@ npm test
 
 ## 实机展示
 
+Codex Desktop 的模型菜单中同时显示 GPT 和 Gemini 4 Neon。图中的其他 AGY 模型为选配，需账号支持。
+
+![Windows 上的 Codex Desktop 模型菜单](docs/images/codex-model-picker.png)
+
 本机运行的 Usage 看板，个人用量数字和回合记录已遮盖。
 
 ![Antigravity 本地实时用量看板](docs/images/bridge-usage-dashboard.png)

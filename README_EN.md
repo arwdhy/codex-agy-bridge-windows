@@ -212,6 +212,10 @@ The test suite uses a mock AGY process and local test services. It covers bridge
 
 ## Screenshots
 
+The Codex Desktop model picker shows GPT alongside Gemini 4 Neon. The additional AGY models shown are optional and depend on account access.
+
+![Codex Desktop model picker on Windows](docs/images/codex-model-picker.png)
+
 Usage dashboard captured from a running Windows bridge. Personal totals and turn history are redacted.
 
 ![Antigravity local usage dashboard](docs/images/bridge-usage-dashboard.png)
