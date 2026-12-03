@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        shell: pwsh
+        shell: powershell
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -31,7 +31,11 @@ jobs:
           $env:PATH = "$($mockBin.FullName);$env:PATH"
           $env:AGY_NEON_BRIDGE_HOME = Join-Path $smokeRoot 'bridge-home'
           $env:CODEX_HOME = (New-Item -ItemType Directory -Path (Join-Path $smokeRoot 'codex-home') -Force).FullName
-          Set-Content (Join-Path $mockBin.FullName 'agy.cmd') '@echo gemini-4-neon-high'
+          Set-Content (Join-Path $mockBin.FullName 'agy.cmd') @(
+            '@echo Fetching available models... 1>&2',
+            '@echo gemini-4-neon-high',
+            '@exit /b 0'
+          )
           Set-Content (Join-Path $mockBin.FullName 'codex.cmd') '@echo codex-test'
           $config = Join-Path $env:CODEX_HOME 'config.toml'
           $profile = Join-Path $env:CODEX_HOME 'neon.config.toml'

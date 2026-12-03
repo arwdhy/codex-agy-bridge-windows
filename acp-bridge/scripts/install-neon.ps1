@@ -35,8 +35,17 @@ Write-Host "Using Antigravity CLI: $agyExe" -ForegroundColor Cyan
 
 if (-not $SkipModelCheck) {
     Write-Host "Checking live Antigravity models (requires Google login)..." -ForegroundColor Cyan
-    $modelsOut = & $agyExe models 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) { throw "agy models failed. Run 'agy' to sign in with your Google account first." }
+    $previousErrorAction = $ErrorActionPreference
+    try {
+        # Windows PowerShell 5.1 treats redirected native stderr as PowerShell errors.
+        # agy writes progress there even when it exits successfully.
+        $ErrorActionPreference = "Continue"
+        $modelsOut = & $agyExe models 2>$null | Out-String
+        $modelsExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+    if ($modelsExitCode -ne 0) { throw "agy models failed. Run 'agy' to sign in with your Google account first." }
     if ($modelsOut -notmatch "gemini-4-neon-high") {
         throw "gemini-4-neon-high was not found in your live 'agy models' catalog."
     }
