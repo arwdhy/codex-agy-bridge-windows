@@ -212,6 +212,10 @@ The test suite uses a mock AGY process and local test services. It covers bridge
 
 ## Screenshots
 
+Usage dashboard captured from a running Windows bridge. Personal totals and turn history are redacted.
+
+![Antigravity local usage dashboard](docs/images/bridge-usage-dashboard.png)
+
 [See the screenshot directory and capture notes](docs/images/README.md).
 
 ## Repository layout

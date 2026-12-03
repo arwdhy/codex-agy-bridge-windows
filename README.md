@@ -212,6 +212,10 @@ npm test
 
 ## 实机展示
 
+本机运行的 Usage 看板，个人用量数字和回合记录已遮盖。
+
+![Antigravity 本地实时用量看板](docs/images/bridge-usage-dashboard.png)
+
 [查看截图目录与取图说明](docs/images/README.md)。
 
 ## 项目结构
