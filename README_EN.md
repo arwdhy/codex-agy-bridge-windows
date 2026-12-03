@@ -64,7 +64,7 @@ The installer checks that `node`, `npm`, `codex`, and `agy` are available. By de
 
 ### Get the source
 
-Run in PowerShell. Keep the checkout in place because the background task loads the bridge from this directory.
+Download a published source ZIP from [Releases](https://github.com/arwdhy/codex-agy-bridge-windows/releases), extract it, and run the installation commands from the directory containing `acp-bridge`. To get the latest source, run the following in PowerShell. Keep the extracted or cloned directory because the scheduled task loads the bridge from it.
 
 ```powershell
 git clone https://github.com/arwdhy/codex-agy-bridge-windows.git
@@ -114,7 +114,7 @@ Run these from the repository root:
 | Stop | `.\acp-bridge\scripts\stop-bridge.ps1` |
 | Roll back bridge configuration | `.\acp-bridge\scripts\rollback-neon.ps1` |
 
-Finish active bridge tasks first. Rollback removes the logon task, stops the bridge, and removes the marked Codex route, provider, and `neon.config.toml` profile. It leaves bridge configuration, usage, and logs under `.agy-neon-bridge`. Fully quit and reopen Codex Desktop after rollback. If you installed on a custom port, pass the same `-Port` to the status, start, stop, and rollback scripts.
+Finish active bridge tasks first. Rollback removes the logon task, stops the bridge, and removes the marked Codex route, provider, and `neon.config.toml` profile. It leaves bridge configuration, usage, and logs under `.agy-neon-bridge`. Fully quit and reopen Codex Desktop after rollback. If you installed on a custom port, pass the same `-Port` to the status, start, stop, and rollback scripts. Installations for the same Windows user share one logon task. Rolling back a custom-port installation also removes that task.
 
 To update an existing checkout, finish active bridge tasks first, then run:
 
@@ -233,4 +233,4 @@ This project adapts the MIT-licensed [EthanSK/claude-in-codex](https://github.co
 - [MIT License](LICENSE)
 - [Bridge module notes](acp-bridge/README.md)
 
-The repository currently provides source code and PowerShell installation scripts; **no prebuilt installer or GitHub Release has been published yet**. If this project helps your Codex + Antigravity workflow, consider starring it, reporting reproducible issues, or sharing feedback.
+Release archives contain source code and PowerShell installation scripts. Follow the prerequisites above to set up the dependencies and accounts. If this project helps your Codex + Antigravity workflow, consider starring it, reporting reproducible issues, or sharing feedback.

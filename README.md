@@ -64,7 +64,7 @@ flowchart LR
 
 ### 获取源码
 
-在 PowerShell 中执行以下命令。请保留克隆的目录，后台任务会从这里加载桥接程序。
+可以从 [Releases](https://github.com/arwdhy/codex-agy-bridge-windows/releases) 下载已发布的源码 ZIP，解压后在含有 `acp-bridge` 的目录执行后续命令。也可以在 PowerShell 中运行以下命令获取最新源码。请保留解压或克隆后的目录，后台任务会从这里加载桥接程序。
 
 ```powershell
 git clone https://github.com/arwdhy/codex-agy-bridge-windows.git
@@ -114,7 +114,7 @@ codex -p neon -m gemini-4-neon-xhigh
 | 停止桥接 | `.\acp-bridge\scripts\stop-bridge.ps1` |
 | 回滚桥接配置 | `.\acp-bridge\scripts\rollback-neon.ps1` |
 
-请先结束正在运行的桥接任务。回滚脚本会移除登录任务、停止桥接，再清理带有本项目标记的 Codex 路由、provider 和 `neon.config.toml`。用户目录 `.agy-neon-bridge` 下的桥接配置、用量及日志仍保留。回滚后完全退出并重新打开 Codex Desktop。自定义过端口时，为状态、启动、停止和回滚命令都传入同一个 `-Port`。
+请先结束正在运行的桥接任务。回滚脚本会移除登录任务、停止桥接，再清理带有本项目标记的 Codex 路由、provider 和 `neon.config.toml`。用户目录 `.agy-neon-bridge` 下的桥接配置、用量及日志仍保留。回滚后完全退出并重新打开 Codex Desktop。自定义过端口时，为状态、启动、停止和回滚命令都传入同一个 `-Port`。同一 Windows 用户下的安装共用一个登录任务，回滚自定义端口的安装也会移除该任务。
 
 更新已有安装时，先结束正在运行的桥接任务，再执行：
 
@@ -233,4 +233,4 @@ npm test
 - [MIT License](LICENSE)
 - [桥接模块说明](acp-bridge/README.md)
 
-目前仓库提供源码和 PowerShell 安装脚本，**尚未发布预编译安装包或 GitHub Release**。如果这个项目对你的 Codex + Antigravity 工作流有帮助，欢迎点 Star、提交可复现的问题，或分享你的使用反馈。
+发布包包含源码和 PowerShell 安装脚本，仍需按上面的步骤准备依赖和账户。如果这个项目对你的 Codex + Antigravity 工作流有帮助，欢迎点 Star、提交可复现的问题，或分享你的使用反馈。
