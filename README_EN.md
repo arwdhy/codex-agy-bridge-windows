@@ -20,7 +20,7 @@ The bridge does **not** bypass provider quotas or access controls, and it cannot
 
 ## How it works
 
-~~~mermaid
+```mermaid
 flowchart LR
     C["Codex CLI / Desktop"]
     B["Local ACP Bridge<br/>127.0.0.1:18789"]
@@ -34,7 +34,7 @@ flowchart LR
     B <-->|"GPT requests (Desktop hybrid mode only)"| O
     A -->|"Tool requests"| B
     B -->|"Handed back to the current Codex session"| C
-~~~
+```
 
 - Gemini requests are handled through the official Antigravity CLI over ACP.
 - Tool calls from Gemini are returned to the current Codex session for execution under its existing permissions.
@@ -161,7 +161,8 @@ Before enabling any optional model, run `agy models` and confirm that your accou
 - Gemini 4 Neon is configured with a 512K context window by default. Actual model capabilities and account availability are determined by the provider.
 - Bridge state, session markers, and local usage records are stored under `.agy-neon-bridge` in your user home directory by default. Do not upload this directory, personal Codex configuration, or authentication data to public issues.
 - Prompts, model requests, and tool results needed by the model are sent to the selected model provider. Do not send data that you are not authorized to disclose to that provider.
-- The installer backs up Codex configuration before changing managed settings. It refuses to overwrite an unmanaged `openai_base_url` or unmanaged `antigravity` provider section. Do not remove configuration markers manually to force installation.
+- Before changing an existing `config.toml`, the installer creates a timestamped backup. It refuses to overwrite an unmanaged `openai_base_url` or unmanaged `antigravity` provider section. Do not remove configuration markers manually to force installation.
+- The installer creates or updates `neon.config.toml` under your Codex home directory. Back up this file first if you have customized it.
 
 This is an independent community project and is not affiliated with OpenAI, Google, or Antigravity. It does not provide Codex or AGY accounts, additional model quota, or a guarantee that any particular model will remain available.
 
